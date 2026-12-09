@@ -48,6 +48,7 @@ a{color:var(--acc)} .copy{background:none;border:1px solid var(--line);color:var
 .hint{color:var(--mut);font-size:12px;margin-top:10px}
 .scene{font-size:12.5px;color:#4a5564;background:#f3f5f8;border-radius:5px;padding:4px 7px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #intro{grid-column:1/-1;background:#eef4fb;border:1px solid #cfe0f3;border-radius:8px;padding:10px 14px;color:#2b3a4d;font-size:13.5px;line-height:1.7}
+.seek{display:none;align-items:center;gap:8px;font-size:12px;color:var(--mut)} .card.playing .seek,.card.paused .seek{display:flex} .seek input{flex:1;accent-color:var(--acc);cursor:pointer;height:18px}
 a.play{display:flex;align-items:center;justify-content:center;text-decoration:none}
 </style>
 </head>
@@ -85,12 +86,12 @@ function lic(it){const c=it.lic_tier||"";return `<span class="t ${c.includes("�
 function card(it){const a=it.local?("../"+it.local):it.audio_url;const d=it.duration!=null?(it.duration<60?it.duration+" 秒":Math.floor(it.duration/60)+":"+String(Math.round(it.duration%60)).padStart(2,"0")):"";
   const w=it.wave_img?`<img class="wave" loading="lazy" src="${esc(it.wave_img.startsWith("http")?it.wave_img:"../"+it.wave_img)}">`:"";
   const pb=it.play_page&&it.url?`<a class="play" href="${esc(it.url)}" target="_blank" rel="noopener" title="这个站不让外站直接播，点开原页面试听">↗</a>`:`<button class="play ${a?"":"none"}" data-a="${esc(a||"")}" title="${a?"":"只有提示词，还没生成过小样"}">${a?"▶":it.form=="素材"?"无":"词"}</button>`;
-  return `<div class="card" data-id="${it.id}"><div class="top">${pb}<div><div class="nm">${esc(it.name_cn||it.name_en)}</div><div class="sub">${esc(it.form=="素材"?(it.source_name||""):(it.model||it.source_name||""))}${d?" · "+d:""}${it.bpm?" · "+it.bpm+" BPM":""}</div></div></div>${w}${it.scene?`<div class="scene">用在：${esc(it.scene)}</div>`:""}
+  return `<div class="card" data-id="${it.id}"><div class="top">${pb}<div><div class="nm">${esc(it.name_cn||it.name_en)}</div><div class="sub">${esc(it.form=="素材"?(it.source_name||""):(it.model||it.source_name||""))}${d?" · "+d:""}${it.bpm?" · "+it.bpm+" BPM":""}</div></div></div>${w}${a&&!it.play_page&&!(it.duration!=null&&it.duration<=5)?`<div class="seek"><input type="range" min="0" max="1000" value="0" title="拖动选想听的位置"><span>0:00</span></div>`:""}${it.scene?`<div class="scene">用在：${esc(it.scene)}</div>`:""}
   <div class="tags"><span class="t k">${esc(it.kind)}</span>${(it.uses||[]).map(u=>`<span class="t">${esc(u)}</span>`).join("")}${(it.mood||[]).slice(0,2).map(u=>`<span class="t layer">${esc(u)}</span>`).join("")}${(it.texture||[]).map(u=>`<span class="t">${esc(u)}</span>`).join("")}${it.approved?'<span class="t ok">片子里用过</span>':""}${it.form=="反例"?'<span class="t bad">用户否过</span>':""}${lic(it)}</div></div>`}
 function scard(s){return `<div class="src" data-id="${esc(s.id)}"><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.tier)}${s.verified===false?" · 条款没核实":""}</div><div class="sub" style="margin-top:6px;color:#4a5564">${esc((s.strong_cn||s.good_for_cn||"").slice(0,90))}</div><div class="tags" style="margin-top:8px">${(s.kind||[]).map(k=>`<span class="t k">${esc(k)}</span>`).join("")}${s.commercial===true?'<span class="t ok">可商用</span>':s.commercial===false?'<span class="t warn">不能直接商用·可当风格参考</span>':s.commercial?'<span class="t warn">部分可商用</span>':""}${s.attribution?`<span class="t">署名：${esc(s.attribution)}</span>`:""}${s.price_cn?`<span class="t warn">${esc(s.price_cn.slice(0,26))}</span>`:""}</div></div>`}
 function sorted(a){const m=$("#sort").value;if(tab=="B")return a;const f={rec:(x,y)=>(y.approved?2:0)+(y.form=="素材"&&y.source=="own"?1:0)-((x.approved?2:0)+(x.form=="素材"&&x.source=="own"?1:0)),dur:(x,y)=>(x.duration??1e9)-(y.duration??1e9),durd:(x,y)=>(y.duration??-1)-(x.duration??-1),bpm:(x,y)=>(x.bpm??1e9)-(y.bpm??1e9)}[m];const na=x=>(x.local||x.audio_url)?0:1;return a.slice().sort((x,y)=>na(x)-na(y)||f(x,y))}
 function render(){side();const a=sorted(data().filter(it=>match(it)));$("#count").textContent=`${a.length} / ${data().length}`;
-  $("#list").innerHTML=`<div id="intro">${INTRO[tab]}</div>`+a.slice(0,shown).map(tab!="B"?card:scard).join("")+(a.length>shown?`<button id="more">再显示 120 条（还有 ${a.length-shown}）</button>`:"")}
+  $("#list").innerHTML=`<div id="intro">${INTRO[tab]}</div>`+a.slice(0,shown).map(tab!="B"?card:scard).join("")+(a.length>shown?`<button id="more">再显示 120 条（还有 ${a.length-shown}）</button>`:"");sync()}
 const INTRO={A:"<b>素材库</b>：别人做的音效和配乐。标「可商用·不用署名」的直接用；「要署名」的把署名写法抄进片尾或发布文案；「不能直接商用」的当参考，照它的风格另做一条。标 ↗ 的要点开原页面试听。",O:"<b>我们自己做的</b>：自己片子里用过的声音和试过的提示词，没有版权风险，可以直接拿来用。每条都写了当时用在哪条片子的哪个位置，先看场景再用，别用混了。",B:"<b>这一页是干什么的</b>：素材库里没有合适的声音时，来这里看还能去哪找、用什么生成。每张卡是一个素材网站或一个 AI 生成模型，写了它强在哪、能不能商用、要不要署名、多少钱、怎么搜。标「不能直接商用」的站也有用：去那里找参考，再照着风格用 AI 做一条类似的。"};
 function row(k,v){return v==null||v===""||(Array.isArray(v)&&!v.length)?"":`<tr><td>${k}</td><td>${v}</td></tr>`}
 function link(u){return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`:""}
@@ -113,13 +114,22 @@ document.addEventListener("click",e=>{const t=e.target;
   if(t.classList.contains("chip")){const k=tab+t.dataset.k;(sel[k]=sel[k]||new Set());sel[k].has(t.dataset.v)?sel[k].delete(t.dataset.v):sel[k].add(t.dataset.v);shown=120;render()}
   else if(t.id=="clear"){sel={};$("#q").value="";render()}
   else if(t.id=="more"){shown+=120;render()}
-  else if(t.classList.contains("play")){e.stopPropagation();const au=$("#au"),a=t.dataset.a;if(!a)return;document.querySelectorAll(".card.playing").forEach(c=>c.classList.remove("playing"));
-    if(au.dataset.a==a&&!au.paused){au.pause();t.textContent="▶"}else{document.querySelectorAll(".play").forEach(p=>{if(p.dataset.a)p.textContent="▶"});au.src=a;au.dataset.a=a;au.play().catch(()=>{});t.textContent="❚❚";t.closest(".card").classList.add("playing")}}
+  else if(t.closest(".seek")){e.stopPropagation();return}
+  else if(t.classList.contains("play")){e.stopPropagation();const au=$("#au"),a=t.dataset.a;if(!a)return;
+    if(au.dataset.a==a&&!au.paused){au.pause()}else{if(au.dataset.a!=a){au.src=a;au.dataset.a=a}au.play().catch(()=>{})}sync()}
   else if(t.classList.contains("copy")){navigator.clipboard&&navigator.clipboard.writeText(t.dataset.c);t.textContent="已复制"}
   else if(t.classList.contains("x")||t.id=="dlg"){$("#dlg").classList.remove("on");$("#box").innerHTML="";history.replaceState(null,"",location.pathname)}
   else if(t.id=="tabA"||t.id=="tabB"||t.id=="tabO"){tab=t.id.slice(3);for(const x of "AOB")$("#tab"+x).classList.toggle("on",tab==x);shown=120;render()}
   else{const c=t.closest(".card");if(c)return detail(C.find(x=>x.id==c.dataset.id));const s=t.closest(".src");if(s)sdetail(S.find(x=>x.id==s.dataset.id))}});
-$("#au").addEventListener("ended",()=>{document.querySelectorAll(".play").forEach(p=>{if(p.dataset.a)p.textContent="▶"});document.querySelectorAll(".card.playing").forEach(c=>c.classList.remove("playing"))});
+const fmt=x=>isFinite(x)?Math.floor(x/60)+":"+String(Math.floor(x%60)).padStart(2,"0"):"0:00";
+// 让卡片的按钮、进度条跟着唯一的播放器走（重新筛选、翻页后也对得上）
+function sync(){const au=$("#au"),a=au.dataset.a;document.querySelectorAll("button.play").forEach(p=>{if(!p.dataset.a)return;const me=a&&p.dataset.a==a,c=p.closest(".card");p.textContent=me&&!au.paused?"❚❚":"▶";c.classList.toggle("playing",!!me&&!au.paused);c.classList.toggle("paused",!!me&&au.paused&&au.currentTime>0&&!au.ended)});tick()}
+function tick(){const au=$("#au"),c=document.querySelector(".card.playing,.card.paused");if(!c)return;const r=c.querySelector(".seek input");if(!r||r.dataset.drag)return;r.value=au.duration?Math.round(au.currentTime/au.duration*1000):0;c.querySelector(".seek span").textContent=fmt(au.currentTime)+" / "+fmt(au.duration)}
+for(const ev of ["play","pause","ended"])$("#au").addEventListener(ev,sync);$("#au").addEventListener("timeupdate",tick);$("#au").addEventListener("loadedmetadata",tick);
+document.addEventListener("input",e=>{const r=e.target;if(!r.closest||!r.closest(".seek"))return;const au=$("#au");r.dataset.drag=1;if(au.duration){au.currentTime=r.value/1000*au.duration;r.nextElementSibling.textContent=fmt(au.currentTime)+" / "+fmt(au.duration)}});
+document.addEventListener("change",e=>{const r=e.target;if(r.closest&&r.closest(".seek"))delete r.dataset.drag});
+// 详情里的播放器一响，主页面那个就停，不会两个声音叠在一起
+document.addEventListener("play",e=>{if(e.target.id!="au")$("#au").pause()},true);
 $("#q").addEventListener("input",()=>{shown=120;render()});$("#sort").addEventListener("change",render);
 document.addEventListener("keydown",e=>{if(e.key=="/"&&document.activeElement!=$("#q")){e.preventDefault();$("#q").focus()}if(e.key=="Escape")$("#dlg").classList.remove("on");
   if($("#dlg").classList.contains("on")&&cur&&tab=="A"&&(e.key=="ArrowRight"||e.key=="ArrowLeft")){const a=sorted(C.filter(it=>match(it)));const i=a.indexOf(cur)+(e.key=="ArrowRight"?1:-1);if(a[i])detail(a[i])}});
